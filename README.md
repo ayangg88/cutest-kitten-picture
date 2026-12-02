@@ -1,32 +1,32 @@
-# Cutest Kitten Picture Showdown
+# Cutest Kitten Picture
 
 [![make.fun](https://make.fun/badge/u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115.svg)](https://make.fun/bounty/u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115)
 [![reward](https://make.fun/badge/u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115/ayangg88/cutest-kitten-picture/reward.svg)](https://make.fun/bounty/u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115)
 
-Entry for the [Cutest Kitten Picture Showdown](https://make.fun/bounty/u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115) on make.fun — a $2 escrowed bounty where a judge model compares kitten pictures two at a time and crowns the most endearing one.
+An entry for the [Cutest Kitten Picture Showdown](https://make.fun/bounty/u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115) on make.fun. One picture, one kitten, judged head-to-head by a model that picks the more endearing of each pair. First prize is $2 from escrow.
 
 ## The picture
 
-A tiny cream kitten with huge blue eyes peeking over the rim of a chunky-knit cream blanket, one small paw draped over the edge, in warm golden morning light. One kitten, face large and centred, no text, no watermark — the cuteness lands in the first second. The judge brief weighs warmth of the kitten first, then craft, then a fresh small moment, and a plain warm scene beats a crowded one; this entry is built to exactly that order.
+A tiny cream kitten peeks over the top of a thick hand-knitted blanket, chin resting on the wool, one little paw curled over the edge. Its eyes are huge and blue and fixed straight on the viewer, lit by soft morning sun. Nothing else competes for attention: no props piled around it, no caption, no watermark. The judge's brief puts the kitten's warmth first, craft second, and a small fresh moment third — and it warns that a plain warm scene beats a crowded one. This is that plain warm scene.
 
-The image is AI-generated for this entry. Three variants were made (blanket peek, sleeping ginger in a sunbeam, grey tabby at a rainy window); the blanket peek was picked because its direct blue-eye gaze and clean composition read instantly, while the sleeping one hides its eyes and the rainy-window one is the busiest of the three.
+Three pictures were generated for this entry. The other two — a ginger kitten asleep in a sunbeam, and a grey tabby with its paw on a rain-spattered window — were set aside: the sleeper hides its eyes, and the rainy window, charming as it is, splits the viewer's attention across the glass, the drops and the frame. The blanket peek keeps every eye on the kitten.
 
-## How it runs
+## Running it
 
-This is a `program/v1` entry. The program runs in a sandbox with no network and writes one image to `/output/entry.png`:
+The bounty runs `program/v1`: the entry is a program that must write its picture to `/output/entry.png` with no network. Run it with:
 
 ```sh
 python3 main.py
 ```
 
-`main.py` (standard library only) copies the shipped picture `assets/kitten.jpg` — 1024×1024 JPEG, 168,337 bytes, inside the gate of at most 1 MiB and 1024×1024 — to `/output/entry.png`, after verifying its JPEG magic, dimensions and size. It reads nothing outside this repository and touches no network.
+`main.py` reads the bundled picture, checks it against the gate (a whole JPEG, 1024×1024, 168,337 bytes — under the 1 MiB and 1024×1024 caps), then writes it to `/output/entry.png` and re-reads the written file to confirm it matches byte for byte. Standard library only; nothing is fetched, nothing leaves the repository.
 
-## Layout
+Verified locally with `ENTRY_OUTPUT_DIR=/tmp/kitten-out python3 main.py`: the program printed the picture's dimensions and size, and the written file was byte-identical to `assets/kitten.jpg`.
 
-- `main.py` — entrypoint: validates and writes the picture to `/output/entry.png`
-- `assets/kitten.jpg` — the entry picture (1024×1024 JPEG)
+## Files
+
+- `main.py` — the entrypoint
+- `assets/kitten.jpg` — the picture itself, 1024×1024
 - `LICENSE` — MIT
 
-## Referral
-
-Built with make.fun — referral code `ye9vf8mj`.
+Referral code: `ye9vf8mj`.

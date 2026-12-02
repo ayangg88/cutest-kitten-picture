@@ -1,72 +1,70 @@
-"""Cutest Kitten Picture Showdown — entry program.
+#!/usr/bin/env python3
+"""Entry program for the Cutest Kitten Picture Showdown.
 
-The bounty is a program/v1 competition: the entry program runs in a
-sandbox with no network and must write one image to /output/entry.png.
-The gate accepts a whole PNG or JPEG of at most 1 MiB and at most
-1024 by 1024 pixels.
+The grader runs this in a sandbox with no network. Its only job is to
+place one finished picture at /output/entry.png, inside the gate the
+bounty sets: a whole PNG or JPEG, no more than 1 MiB, no side longer
+than 1024 pixels.
 
-This program ships the finished picture with the repository
-(assets/kitten.jpg, an AI-generated image made for this entry) and
-writes it out unchanged. It uses only the standard library, reads
-nothing outside the repository, and touches no network.
-
-The picture: a tiny cream kitten with huge blue eyes peeking over the
-rim of a chunky-knit cream blanket, one small paw draped over the
-edge, in warm golden morning light. One kitten, face large and
-centred, no text, no watermark — the cuteness lands in the first
-second, which is exactly what the judge brief rewards: warmth of the
-kitten first, then craft, then a fresh small moment.
+The picture itself ships in the repo at assets/kitten.jpg. This script
+checks the bytes before it copies them — JPEG signature, width and
+height from the frame header, total size — and refuses to write
+anything that would fail the gate. Only the standard library is used,
+and nothing is read from outside the repository.
 """
 
 import os
-import shutil
 import struct
 from pathlib import Path
 
-MAX_BYTES = 1_048_576
-MAX_DIMENSION = 1024
+BYTE_LIMIT = 1_048_576
+SIDE_LIMIT = 1024
+SOURCE_NAME = "kitten.jpg"
 
 
-def jpeg_dimensions(data: bytes) -> tuple[int, int]:
-    """Return (width, height) from a JPEG byte string (SOF0/SOF1/SOF2)."""
-    if data[:2] != b"\xff\xd8":
-        raise ValueError("not a JPEG: missing SOI marker")
-    pos = 2
-    while pos < len(data) - 1:
-        if data[pos] != 0xFF:
-            pos += 1
+def frame_size(blob: bytes) -> tuple[int, int]:
+    """Pull (width, height) out of a JPEG's first frame header."""
+    if blob[:3] != b"\xff\xd8\xff":
+        raise ValueError("kitten.jpg does not start with a JPEG marker")
+    cursor = 2
+    while cursor + 4 <= len(blob):
+        if blob[cursor] != 0xFF:
+            cursor += 1
             continue
-        marker = data[pos + 1]
-        if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
-            pos += 2
+        kind = blob[cursor + 1]
+        if kind in (0xD8, 0xD9) or 0xD0 <= kind <= 0xD7:
+            cursor += 2
             continue
-        if pos + 4 > len(data):
-            break
-        length = struct.unpack(">H", data[pos + 2:pos + 4])[0]
-        if marker in (0xC0, 0xC1, 0xC2):  # SOF0, SOF1, SOF2
-            height, width = struct.unpack(">HH", data[pos + 5:pos + 9])
-            return width, height
-        pos += 2 + length
-    raise ValueError("no JPEG SOF marker found")
+        size = struct.unpack(">H", blob[cursor + 2:cursor + 4])[0]
+        if kind in (0xC0, 0xC1, 0xC2):
+            tall, wide = struct.unpack(">HH", blob[cursor + 5:cursor + 9])
+            return wide, tall
+        cursor += 2 + size
+    raise ValueError("no frame header found in kitten.jpg")
+
+
+def read_and_check(path: Path) -> bytes:
+    blob = path.read_bytes()
+    if len(blob) > BYTE_LIMIT:
+        raise SystemExit(f"picture is {len(blob)} bytes, above the 1 MiB gate")
+    wide, tall = frame_size(blob)
+    if wide > SIDE_LIMIT or tall > SIDE_LIMIT:
+        raise SystemExit(f"picture is {wide}x{tall}, above the 1024x1024 gate")
+    print(f"picture ok: {wide}x{tall}, {len(blob)} bytes")
+    return blob
 
 
 def main() -> None:
-    repo_root = Path(__file__).resolve().parent
-    source = repo_root / "assets" / "kitten.jpg"
-    out_dir = Path(os.environ.get("ENTRY_OUTPUT_DIR", "/output"))
-    target = out_dir / "entry.png"
-
-    data = source.read_bytes()
-    if len(data) > MAX_BYTES:
-        raise SystemExit(f"kitten.jpg is {len(data)} bytes, over the 1 MiB gate")
-    width, height = jpeg_dimensions(data)
-    if width > MAX_DIMENSION or height > MAX_DIMENSION:
-        raise SystemExit(f"image is {width}x{height}, over the 1024x1024 gate")
-
-    out_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, target)
-    written = target.stat().st_size
-    print(f"wrote {target} ({width}x{height}, {written} bytes)")
+    here = Path(__file__).resolve().parent
+    blob = read_and_check(here / "assets" / SOURCE_NAME)
+    destination = Path(os.environ.get("ENTRY_OUTPUT_DIR", "/output"))
+    destination.mkdir(parents=True, exist_ok=True)
+    target = destination / "entry.png"
+    target.write_bytes(blob)
+    back = target.read_bytes()
+    if back != blob or len(back) != len(blob):
+        raise SystemExit("written entry does not match the checked picture")
+    print(f"entry written: {target} ({target.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":
